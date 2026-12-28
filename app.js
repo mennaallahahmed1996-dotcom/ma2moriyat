@@ -287,10 +287,17 @@ $('holList').addEventListener('click', e => {
     if (commit(n => { setHoliday(n, from, null); setHoliday(n, to, name); })) { moving = ''; renderSettings(); toast(`اترحّلت الإجازة إلى ${OT.dayName(to)} ${OT.fmtDate(to)}.`); }
   }
 });
-$('backup').onclick = () => {
-  if (broken) return toast('البيانات المحفوظة غير مقروءة، فمفيش نسخة سليمة تتنزل.');
-  if (commit(n => { n.lastBackup = today(); })) download(new Blob([JSON.stringify({ ...db, sync: undefined }, null, 1)], { type: 'application/json' }), `نسخة مأمورياتي ${today()}.json`);
-};
+function backup() {
+  const ok = commit(n => { n.lastBackup = today(); });
+  if (ok) download(new Blob([JSON.stringify({ ...db, sync: undefined }, null, 1)], { type: 'application/json' }), `نسخة مأمورياتي ${today()}.json`);
+  return ok;
+}
+$('backup').onclick = () => { if (broken) toast('البيانات المحفوظة غير مقروءة، فمفيش نسخة سليمة تتنزل.'); else backup(); };
+// أول فتح في كل شهر على الكمبيوتر بس؛ sync.js بينادي عليها بعد المزامنة عشان النسخة تبقى كاملة
+function autoBackup() {
+  if (broken || document.hidden || !db.missions.length || db.lastBackup.slice(0, 7) === today().slice(0, 7) || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  if (backup()) toast('نزلت نسخة الشهر الاحتياطية في فولدر التنزيلات.');
+}
 $('restore').onclick = () => $('file').click();
 $('file').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;

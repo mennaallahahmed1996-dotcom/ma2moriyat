@@ -55,13 +55,13 @@ async function exchange() {
   }
 }
 async function sync() {
-  if (!getSession() || broken) return showSync();
+  if (!getSession() || broken) { showSync(); return autoBackup(); }
   if (syncing) { syncAgain = true; return; }
   syncing = true; syncNote = 'بيزامن…'; showSync();
   try {
     const run = () => exchange();
     await (navigator.locks ? navigator.locks.request('ma2moriyat-sync', run) : run());
-    syncNote = 'متزامن';
+    syncNote = 'متزامن'; autoBackup();
   } catch (e) {
     if (e.status === 401 || (e.status === 400 && /refresh/i.test(e.message))) { localStorage.removeItem(SESSION); syncNote = 'سجّل الدخول تاني'; }
     else syncNote = e.status ? 'المزامنة فشلت، هنحاول تاني' : 'أوفلاين، هيتزامن لما النت يرجع';
@@ -78,7 +78,7 @@ function showSync() {
   $('loginForm').hidden = !!s; $('account').hidden = !s;
   $('accountName').textContent = s ? s.email : '';
   if (s && waiting && !syncing) $('syncInfo').textContent += ` (${waiting} تعديل مستني يترفع)`;
-  $('storeHint').textContent = s ? 'بياناتك بتتزامن بين أجهزتك. النسخة الاحتياطية أمان زيادة.' : 'بياناتك محفوظة على الجهاز ده بس. نزّل نسخة كل فترة، أو سجّل الدخول عشان تتزامن بين أجهزتك.';
+  $('storeHint').textContent = s ? 'بياناتك بتتزامن بين أجهزتك، وعلى الكمبيوتر بتنزل نسخة احتياطية لوحدها أول ما تفتح التطبيق كل شهر.' : 'بياناتك محفوظة على الجهاز ده بس، وعلى الكمبيوتر بتنزل نسخة احتياطية لوحدها كل شهر. سجّل الدخول عشان تتزامن بين أجهزتك.';
 }
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
