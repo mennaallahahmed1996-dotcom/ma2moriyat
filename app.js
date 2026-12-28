@@ -130,7 +130,8 @@ function render() {
       <td class="c-act nowrap"><button type="button" class="link" data-edit="${esc(r.id)}" aria-label="تعديل مأمورية ${esc(r.branch)}">تعديل</button><button type="button" class="link" data-del="${esc(r.id)}" aria-label="حذف مأمورية ${esc(r.branch)}">حذف</button></td></tr>`).join('')}</tbody>
     <tfoot><tr><td class="c-n"></td><td>الإجمالي</td><td></td><td></td><td></td><td></td><td class="c-total">${OT.hours(rows.reduce((t, r) => t + r.to - r.from, 0))}</td><td class="otv">${sum(() => true)}</td><td class="c-act"></td></tr></tfoot></table>`;
   $('branches').innerHTML = [...new Set(db.missions.map(m => m.branch))].sort().map(b => `<option value="${esc(b)}">`).join('');
-  renderPreview(); renderSettings();
+  if (!document.activeElement?.dataset.holname) renderPreview();
+  renderSettings();
 }
 
 const formHolidays = () => {
@@ -157,7 +158,8 @@ function renderPreview() {
 }
 
 function renderSettings() {
-  $('pName').value = db.person.name; $('pDept').value = db.person.dept;
+  for (const [i, k] of [['pName', 'name'], ['pDept', 'dept']]) if (document.activeElement !== $(i)) $(i).value = db.person[k];
+  const moveDate = $('moveTo')?.value;
   const y = month.slice(0, 4), all = [...new Set([...Object.keys(holidays), ...Object.keys(db.holidays)])].filter(d => d.startsWith(y)).sort();
   $('holYear').textContent = `إجازات ${y}`;
   $('holList').innerHTML = all.map(d => {
@@ -166,16 +168,16 @@ function renderSettings() {
     const label = `${OT.dayName(d)} ${OT.fmtDate(d)}${name ? ' — ' + esc(name) : ''}`;
     if (!on) return `<li class="off"><span><s>${label}</s> يوم عادي</span><button type="button" class="link" data-restore="${d}">إرجاع</button></li>`;
     return `<li><span>${label}${d in db.holidays ? ' <small class="hint">(تعديلك)</small>' : ''}</span><span class="nowrap"><button type="button" class="link" data-move="${d}">ترحيل</button> <button type="button" class="link" data-unhol="${d}">إزالة</button></span></li>`
-      + (moving === d ? `<li class="move"><label>اليوم الجديد <input id="moveTo" type="date" value="${d}"></label><button type="button" class="primary" id="moveOk">نقل الإجازة</button></li>` : '');
+      + (moving === d ? `<li class="move"><label>اليوم الجديد <input id="moveTo" type="date" value="${moveDate || d}"></label><button type="button" class="primary" id="moveOk">نقل الإجازة</button></li>` : '');
   }).join('') || `<li class="hint">مفيش إجازات متسجلة في ${y}.</li>`;
   $('lastBackup').textContent = db.lastBackup ? `آخر نسخة: ${OT.fmtDate(db.lastBackup)}` : 'لسه ما نزلتش أي نسخة.';
 }
 
 let toastTimer;
-function toast(text, undo) {
+function toast(text, undo, label = 'تراجع') {
   const t = $('toast'), b = t.querySelector('button');
   t.querySelector('span').textContent = text;
-  b.hidden = !undo; b.onclick = () => { t.hidePopover(); undo(); };
+  b.hidden = !undo; b.textContent = label; b.onclick = () => { t.hidePopover(); undo(); };
   if (t.matches(':popover-open')) t.hidePopover();
   t.showPopover();
   clearTimeout(toastTimer); toastTimer = setTimeout(() => t.matches(':popover-open') && t.hidePopover(), undo ? 8000 : 5000);
@@ -277,7 +279,7 @@ $('holList').addEventListener('click', e => {
   const { unhol, move, restore } = e.target.dataset;
   if (unhol) commit(n => setHoliday(n, unhol, null));
   if (restore) commit(n => setHoliday(n, restore, HOLIDAYS[restore]));
-  if (move) { moving = moving === move ? '' : move; renderSettings(); $('moveTo')?.focus(); }
+  if (move) { $('moveTo')?.remove(); moving = moving === move ? '' : move; renderSettings(); $('moveTo')?.focus(); }
   if (e.target.id === 'moveOk') {
     const from = moving, to = $('moveTo').value, name = holidays[from];
     if (!OT.validDate(to)) return toast('اختار اليوم الجديد للإجازة.');
@@ -314,10 +316,23 @@ $('file').addEventListener('change', async e => {
 });
 
 /* ---------- التشغيل ---------- */
+// لو التطبيق فضل مفتوح لبعد نص الليل: ينقل لليوم والشهر الجديد، إلا لو المستخدم في نص تسجيل
+let lastDay = today();
+function newDay() {
+  const now = today(), idle = !editing && !['branch', 'purpose', 'from', 'to'].some(i => $(i).value);
+  if (now === lastDay || !idle) return;
+  if ($('date').value === lastDay) $('date').value = now;
+  if (month === lastDay.slice(0, 7)) month = now.slice(0, 7);
+  lastDay = now; render();
+}
+setInterval(newDay, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) newDay(); });
 addEventListener('storage', e => { if (e.key === KEY) { broken = false; load(); render(); } });
 load(); mergeHolidays(); resetForm(); render();
 navigator.storage?.persist?.();
 if (location.protocol.startsWith('http')) {
   const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l);
-  navigator.serviceWorker?.register('sw.js').catch(() => {});
+  const sw = navigator.serviceWorker, hadOld = !!sw?.controller;
+  sw?.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(() => {});
+  sw?.addEventListener('controllerchange', () => { if (hadOld) toast('نزل تحديث للتطبيق.', () => location.reload(), 'شغّله'); });
 }
