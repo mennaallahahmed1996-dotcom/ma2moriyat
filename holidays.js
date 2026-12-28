@@ -1,4 +1,5 @@
-// ملف مولّد — ما يتعدلش يدوي. المصدر: tools/update_holidays.py — آخر مراجعة 2026-12
+// ملف مولّد — ما يتعدلش يدوي. المصدر: tools/update_holidays.py
+globalThis.HOLIDAYS_CHECKED = '2026-12-28';
 globalThis.HOLIDAYS = {
  "2026-01-07": "عيد الميلاد المجيد",
  "2026-01-29": "ثورة 25 يناير وعيد الشرطة",

@@ -22,6 +22,11 @@
 </header>
 
 <main>
+  <div id="stale" class="notice noprint" role="status" hidden>
+    <div><strong>الإجازات الرسمية ما اتحدّثتش من <span id="staleDays"></span></strong>
+    <p>اتأكد إن النت شغال، واقفل التطبيق وافتحه. لو الرسالة فضلت، راجع الإجازات بنفسك قبل ما تطلّع البيان، وقول لـ Claude يشوف المشكلة.</p></div>
+    <button type="button" class="ghost" id="staleOpen">راجع الإجازات</button>
+  </div>
   <section class="totals" id="totals" aria-label="ملخص الشهر"></section>
 
   <form id="form" class="panel" novalidate>

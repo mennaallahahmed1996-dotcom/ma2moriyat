@@ -323,6 +323,13 @@ $('file').addEventListener('change', async e => {
 });
 
 /* ---------- التشغيل ---------- */
+// تنبيه لو تحديث الإجازات واقف: التاريخ بيتجدد مرة كل شهر على الأقل، فـ 45 يوم معناها إن فيه مشكلة
+function showStale() {
+  const days = (Date.parse(today()) - Date.parse(HOLIDAYS_CHECKED)) / 864e5;
+  $('stale').hidden = days <= 45;
+  $('staleDays').textContent = `${OT.fmtDate(HOLIDAYS_CHECKED)} (${days} يوم)`;
+}
+$('staleOpen').onclick = () => { $('settings').showModal(); $('holYear').scrollIntoView({ block: 'start' }); };
 // لو التطبيق فضل مفتوح لبعد نص الليل: ينقل لليوم والشهر الجديد، إلا لو المستخدم في نص تسجيل
 let lastDay = today();
 function newDay() {
@@ -330,7 +337,7 @@ function newDay() {
   if (now === lastDay || !idle) return;
   if ($('date').value === lastDay) $('date').value = now;
   if (month === lastDay.slice(0, 7)) month = now.slice(0, 7);
-  lastDay = now; render();
+  lastDay = now; render(); showStale();
 }
 setInterval(newDay, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) newDay(); });
@@ -340,6 +347,10 @@ navigator.storage?.persist?.();
 if (location.protocol.startsWith('http')) {
   const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.append(l);
   const sw = navigator.serviceWorker, hadOld = !!sw?.controller;
-  sw?.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(() => {});
-  sw?.addEventListener('controllerchange', () => { if (hadOld) toast('نزل تحديث للتطبيق.', () => location.reload(), 'شغّله'); });
-}
+  let updated = false;
+  // بنستنى فحص التحديث الأول، عشان التنبيه ما يظهرش لو فيه نسخة جديدة نازلة حالًا
+  if (sw) sw.register('sw.js').then(r => r.update()).then(r => { if (!updated && !(hadOld && (r.installing || r.waiting))) showStale(); }).catch(showStale);
+  else showStale();
+  sw?.ready.then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }));
+  sw?.addEventListener('controllerchange', () => { updated = hadOld; if (hadOld) { $('stale').hidden = true; toast('نزل تحديث للتطبيق.', () => location.reload(), 'شغّله'); } });
+} else showStale();

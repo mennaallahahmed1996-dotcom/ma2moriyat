@@ -20,6 +20,7 @@ main{max-width:1500px;margin:auto;padding:1.25rem 1rem 6rem;display:grid;gap:1.2
 .totals div{display:flex;flex-direction:column-reverse}
 .totals b{font-size:1.5rem;line-height:1.25}.totals span{color:var(--soft);font-size:.875rem}
 .totals .main b{font-size:2.75rem;line-height:1.1;color:var(--ot)}.totals .main small{font-size:1rem;font-weight:400}
+.notice{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1.5rem;background:var(--entry);border:1px solid #e0b45c;border-radius:var(--r);padding:.9rem 1.1rem}.notice div{flex:1 1 18rem}
 .panel,.statement{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:1.1rem;min-width:0}
 .panel{display:grid;gap:.85rem;align-content:start}
 .panel.editing{border:2px solid var(--ot)}
@@ -66,7 +67,7 @@ dialog .actions{margin:.6rem 0}
 #toast:popover-open{display:flex;align-items:center;gap:.75rem}#toast span{padding:.4rem 0}#toast button{color:#ffc98f;font-weight:700}
 #list{overflow-x:auto}
 @media screen and (min-width:901px){.c-date .d{display:block}.c-purpose{width:32%}}
-@media(min-width:1100px){main{grid-template-columns:340px minmax(0,1fr);align-items:start}.totals{grid-column:1/-1}.panel{position:sticky;top:1rem}}
+@media(min-width:1100px){main{grid-template-columns:340px minmax(0,1fr);align-items:start}.totals,.notice{grid-column:1/-1}.panel{position:sticky;top:1rem}}
 @media(max-width:700px){
   .bar{grid-template-columns:1fr auto}.month{grid-row:2;grid-column:1/-1;justify-content:space-between}
   .totals{gap:.75rem 1.5rem}.totals .main{width:100%}

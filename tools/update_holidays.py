@@ -52,7 +52,9 @@ if len(out) < 60:
 target = ROOT / 'holidays.js'
 today = datetime.date.today()
 frozen = (today - datetime.timedelta(days=60)).isoformat()
-old = json.loads(target.read_text('utf-8').split('=', 1)[1].strip().rstrip(';')) if target.exists() else {}
+current = target.read_text('utf-8') if target.exists() else ''
+old = json.loads((re.search(r'HOLIDAYS = (\{.*\});', current, re.S) or [0, '{}'])[1])
+checked = (re.search(r"HOLIDAYS_CHECKED = '(.*?)'", current) or [0, ''])[1]
 if old:
     out = {d: n for d, n in old.items() if d < frozen} | {d: n for d, n in out.items() if d >= frozen}
 
@@ -87,12 +89,15 @@ if old and '--force' not in sys.argv:  # --force: بعد ما المستخدم �
     bad = problems(old, out)
     if bad:
         sys.exit('الإجازات الجديدة شكلها مش منطقي، ومفيش حاجة اتغيرت:\n- ' + '\n- '.join(bad))
-if dict(sorted(out.items())) != old:
-    sw = ROOT / 'sw.js'  # نسخة كاش جديدة عشان التقويم يوصل للأجهزة
+out = dict(sorted(out.items()))
+# بنكتب لو الإجازات اتغيرت، أو مرة في الشهر: تاريخ المراجعة هو اللي التطبيق بينبّه بيه لو التحديث واقف،
+# وكمان GitHub بيوقف الجدولة لو المستودع سكت 60 يوم
+if out != old or checked[:7] != f'{today:%Y-%m}':
+    sw = ROOT / 'sw.js'  # نسخة كاش جديدة عشان الملف يوصل للأجهزة
     text = re.sub(r"(ma2moriyat-)(\d+)'", lambda m: f"{m[1]}{int(m[2]) + 1}'", sw.read_text('utf-8'), count=1)
     sw.write_text(text, 'utf-8', newline='\n')
-with open(target, 'w', encoding='utf-8', newline='\n') as f:
-    # سطر الشهر بيعمل commit شهري، وGitHub بيوقف الجدولة لو المستودع سكت 60 يوم
-    f.write(f'// ملف مولّد — ما يتعدلش يدوي. المصدر: tools/update_holidays.py — آخر مراجعة {today:%Y-%m}\n')
-    f.write('globalThis.HOLIDAYS = ' + json.dumps(dict(sorted(out.items())), ensure_ascii=False, indent=1) + ';\n')
+    with open(target, 'w', encoding='utf-8', newline='\n') as f:
+        f.write('// ملف مولّد — ما يتعدلش يدوي. المصدر: tools/update_holidays.py\n')
+        f.write(f"globalThis.HOLIDAYS_CHECKED = '{today}';\n")
+        f.write('globalThis.HOLIDAYS = ' + json.dumps(out, ensure_ascii=False, indent=1) + ';\n')
 print(len(out), 'days,', min(out), '→', max(out))
