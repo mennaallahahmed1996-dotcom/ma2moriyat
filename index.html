@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#233b50">
+<meta name="robots" content="noindex">
+<title>مأمورياتي</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <div><h1>مأمورياتي</h1><small id="syncState" role="status"></small></div>
+  <nav class="month" aria-label="الشهر">
+    <button id="prev" type="button" aria-label="الشهر السابق">›</button>
+    <strong id="monthName" aria-live="polite"></strong>
+    <button id="next" type="button" aria-label="الشهر التالي">‹</button>
+  </nav>
+  <button id="openSettings" type="button" class="ghost">الإعدادات</button>
+</header>
+
+<main>
+  <section class="totals" id="totals" aria-label="ملخص الشهر"></section>
+
+  <form id="form" class="panel" novalidate>
+    <h2 id="formTitle">مأمورية جديدة</h2>
+    <label>اسم الفرع
+      <input id="branch" list="branches" autocomplete="off" maxlength="120" placeholder="مثال: فرع الموسكي">
+    </label>
+    <datalist id="branches"></datalist>
+    <label>الغرض من المأمورية
+      <textarea id="purpose" rows="2" maxlength="400"></textarea>
+    </label>
+    <label>التاريخ
+      <span class="dateline"><input id="date" type="date"><output id="dayName"></output></span>
+    </label>
+    <div class="pair">
+      <label>من الساعة <input id="from" type="time"></label>
+      <label>إلى الساعة <input id="to" type="time"></label>
+    </div>
+    <div id="preview"></div>
+    <p id="error" class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button class="primary" id="save">حفظ المأمورية</button>
+      <button type="button" id="cancel" class="ghost" hidden>إلغاء التعديل</button>
+    </div>
+  </form>
+
+  <section class="statement">
+    <div class="sthead">
+      <div>
+        <h2 id="stTitle"></h2>
+        <p id="stPerson"></p>
+      </div>
+      <div class="actions noprint">
+        <button type="button" class="primary" id="excel">تنزيل إكسيل</button>
+        <button type="button" class="ghost" id="print">طباعة / PDF</button>
+      </div>
+    </div>
+    <p id="clash" class="error" hidden></p>
+    <div id="list"></div>
+    <div class="hoursline noprint">
+      <span>مواعيد العمل الرسمية في الشهر ده</span>
+      <input id="ws" type="time" aria-label="بداية العمل الرسمي">
+      <span>إلى</span>
+      <input id="we" type="time" aria-label="نهاية العمل الرسمي">
+    </div>
+    <p id="stHours" class="printonly"></p>
+  </section>
+</main>
+
+<dialog id="settings" aria-labelledby="setTitle">
+  <div class="sthead"><h2 id="setTitle">الإعدادات</h2><button type="button" class="ghost" id="closeSettings">إغلاق</button></div>
+
+  <h3>المزامنة بين الأجهزة</h3>
+  <form id="loginForm">
+    <div class="pair">
+      <label>الإيميل <input id="email" type="email" autocomplete="username" dir="ltr" required></label>
+      <label>كلمة السر <input id="password" type="password" autocomplete="current-password" dir="ltr" required></label>
+    </div>
+    <p id="loginError" class="error" role="alert" hidden></p>
+    <div class="actions"><button class="primary" id="loginBtn">دخول</button></div>
+  </form>
+  <div id="account" hidden>
+    <p><bdi id="accountName"></bdi></p>
+    <p class="hint" id="syncInfo"></p>
+    <div class="actions"><button type="button" class="primary" id="syncNow">زامن دلوقتي</button><button type="button" class="ghost" id="logout">خروج</button></div>
+  </div>
+
+  <h3>بياناتك على البيان <small>اختياري</small></h3>
+  <div class="pair">
+    <label>الاسم <input id="pName" maxlength="80"></label>
+    <label>الوظيفة / الإدارة <input id="pDept" maxlength="80"></label>
+  </div>
+
+  <h3>الإجازات الرسمية</h3>
+  <p class="hint">نازلة تلقائي من الكالندر، والأيام اللي لسه ما جتش متوقعة لحد ما يصدر قرارها. لو إجازة اترحّلت أو اتلغت عدّلها هنا.</p>
+  <form id="holForm" class="holform">
+    <label>من يوم <input id="hFrom" type="date" required></label>
+    <label>إلى يوم <input id="hTo" type="date"></label>
+    <label>المناسبة <input id="hName" maxlength="60" placeholder="مثال: عيد الفطر"></label>
+    <button class="primary">إضافة</button>
+  </form>
+  <h4 id="holYear"></h4>
+  <ul id="holList"></ul>
+
+  <h3>النسخة الاحتياطية</h3>
+  <p class="hint" id="storeHint"></p>
+  <div class="actions">
+    <button type="button" class="primary" id="backup">تنزيل نسخة</button>
+    <button type="button" class="ghost" id="restore">استيراد نسخة</button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+  </div>
+  <p class="hint" id="lastBackup"></p>
+</dialog>
+
+<div id="toast" role="status" popover="manual"><span></span><button type="button" hidden>تراجع</button></div>
+<script src="calc.js"></script>
+<script src="holidays.js"></script>
+<script src="xlsx.js"></script>
+<script src="app.js"></script>
+<script src="sync.js"></script>
+</body>
+</html>
