@@ -55,6 +55,38 @@ frozen = (today - datetime.timedelta(days=60)).isoformat()
 old = json.loads(target.read_text('utf-8').split('=', 1)[1].strip().rstrip(';')) if target.exists() else {}
 if old:
     out = {d: n for d, n in old.items() if d < frozen} | {d: n for d, n in out.items() if d >= frozen}
+
+def problems(old, new):
+    """أسباب تخلي التقويم الجديد مش منطقي. لو فيه أي سبب، مفيش ملف بيتغير ولا نشر."""
+    bad = []
+    def spans(days):  # (سنة، مناسبة) ← أيامها
+        s = {}
+        for d, names in days.items():
+            for n in names.split(' و') if names not in KNOWN else [names]:
+                s.setdefault((d[:4], n), []).append(datetime.date.fromisoformat(d))
+        return s
+    a, b = spans(old), spans(new)
+    for (y, n), ds in a.items():
+        if int(y) < today.year:
+            continue
+        if (y, n) not in b:
+            bad.append(f'{n} {y} اختفى')
+        elif abs((min(b[y, n]) - min(ds)).days) > 7:
+            bad.append(f'{n} {y} اتنقل من {min(ds)} إلى {min(b[y, n])}')
+        elif abs(len(b[y, n]) - len(ds)) > 3:
+            bad.append(f'{n} {y} كان {len(ds)} يوم وبقى {len(b[y, n])}')
+    for y in range(today.year, int(max(old)[:4]) + 1):
+        was, now = (sum(d.startswith(str(y)) for d in x) for x in (old, new))
+        if abs(now - was) > 5:
+            bad.append(f'أيام {y} كانت {was} وبقت {now}')
+    bad += [f'اسم غريب يوم {d}: {n}' for d, n in new.items() if not re.fullmatch(r'[\u0621-\u064A0-9 ]{3,80}', n)]
+    return bad
+
+KNOWN = set(old.values())
+if old and '--force' not in sys.argv:  # --force: بعد ما المستخدم يراجع ويوافق بس
+    bad = problems(old, out)
+    if bad:
+        sys.exit('الإجازات الجديدة شكلها مش منطقي، ومفيش حاجة اتغيرت:\n- ' + '\n- '.join(bad))
 if dict(sorted(out.items())) != old:
     sw = ROOT / 'sw.js'  # نسخة كاش جديدة عشان التقويم يوصل للأجهزة
     text = re.sub(r"(ma2moriyat-)(\d+)'", lambda m: f"{m[1]}{int(m[2]) + 1}'", sw.read_text('utf-8'), count=1)

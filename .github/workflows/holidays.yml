@@ -17,10 +17,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git diff --quiet && exit 0
+          [ -z "$(git status --porcelain)" ] && exit 0
+          # only the holiday list and the cache number may ever be published from here
+          if git status --porcelain | grep -vE '^ M (holidays|sw)\.js$'; then echo '::error::unexpected file changed'; exit 1; fi
+          if git diff -U0 sw.js | grep -E '^[+-]' | grep -vE "^(---|\+\+\+) |^[+-]const CACHE = 'ma2moriyat-[0-9]+';$"; then echo '::error::unexpected change in sw.js'; exit 1; fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -am 'Update holiday calendar'
+          git commit -m 'Update holiday calendar' holidays.js sw.js
           git push
           # a push made with this token does not start a Pages build by itself
           gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
